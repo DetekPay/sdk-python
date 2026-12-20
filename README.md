@@ -58,6 +58,7 @@ paid = detekpay.wait_for_paid(invoice["invoice_id"])    # polling sampai Paid (u
 
 ```python
 detekpay.key_info()         # info API key & tier
+detekpay.key_info_text()    # info API key format teks berbingkai (siap tampil di terminal)
 detekpay.merchant_status()  # status koneksi merchant
 detekpay.test_webhook(url)  # kirim webhook uji ke endpoint kamu
 ```
@@ -65,3 +66,23 @@ detekpay.test_webhook(url)  # kirim webhook uji ke endpoint kamu
 ## Lisensi
 
 MIT
+
+## Info API key & sisa lisensi
+
+`key_info()` mengembalikan `provider`, `tier`, `client_id`, plus `tier_expires_at`, `days_left`, dan `tier_expires_text` (mis. `"Expires in 90 days"`). Endpoint ini tetap bisa dibaca walau lisensi sudah berakhir — tier menjadi `basic` dan `days_left` negatif dengan teks `"Expired N days ago"`.
+
+Untuk tampilan terminal yang rapi, pakai format teks berbingkai:
+
+```bash
+curl -s "https://detekpay.com/api/key/info?format=text" -H "X-API-Key: dp_xxxx"
+```
+
+```
+┌─ DetekPay API Key ────────────────┐
+│ Client   : toko_123               │
+│ Provider : Shopee                 │
+│ Tier     : PRO                    │
+│ Expires  : 01 Dec 2027, 15:03 WIB │
+│          : Expires in 345 days    │
+└───────────────────────────────────┘
+```
