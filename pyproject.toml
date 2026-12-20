@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "detekpay"
-version = "0.1.1"
+version = "0.1.2"
 description = "SDK Python resmi DetekPay — terima pembayaran QRIS otomatis untuk website dan bot custom."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -14,7 +14,6 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://detekpay.com"
-Repository = "https://github.com/DetekPay/sdk-python"
 
 [tool.setuptools]
 packages = ["detekpay"]
