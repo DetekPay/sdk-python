@@ -22,7 +22,7 @@ class DetekPay:
         headers = {
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "detekpay-python/0.1.1 (+https://detekpay.com)",
+            "User-Agent": "detekpay-python/0.1.2 (+https://detekpay.com)",
         }
         if with_key:
             headers["X-API-Key"] = self.api_key
@@ -81,6 +81,18 @@ class DetekPay:
 
     def key_info(self):
         return self._request("GET", "/api/key/info")
+
+    def key_info_text(self):
+        req = urllib.request.Request(self.base_url + "/api/key/info?format=text", method="GET")
+        req.add_header("X-API-Key", self.api_key)
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return resp.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as error:
+            raw = error.read().decode("utf-8", "replace")
+            raise DetekPayError(raw.strip() or f"HTTP {error.code}", status=error.code, data=raw)
+        except urllib.error.URLError as error:
+            raise DetekPayError(str(error.reason or error), status=0)
 
     def merchant_status(self):
         return self._request("GET", "/api/merchant/status")
