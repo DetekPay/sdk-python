@@ -3,7 +3,7 @@ import hmac
 import json
 import unittest
 
-from detekpay import DetekPay, DetekPayError, parse_webhook, verify_signature
+from detekpay import DetekPay, DetekPayError, parse_webhook, verify_signature, verify_signature_v2
 
 
 class CreateInvoiceTest(unittest.TestCase):
@@ -72,6 +72,27 @@ class WebhookTest(unittest.TestCase):
         with self.assertRaises(DetekPayError) as caught:
             parse_webhook(self.body, "deadbeef", "secret-abc")
         self.assertEqual(caught.exception.status, 401)
+
+    def test_webhook_v2(self):
+        now = 1767000000
+        body = json.dumps({"event": "payment.confirmed", "event_id": "evt_1", "timestamp": now, "invoice_id": "inv_1", "amount": 15022, "issuer": "DANA"})
+        sig_v1 = hmac.new(b"secret-abc", body.encode("utf-8"), hashlib.sha256).hexdigest()
+        sig_v2 = hmac.new(b"secret-abc", f"{now}.{body}".encode("utf-8"), hashlib.sha256).hexdigest()
+        self.assertTrue(verify_signature_v2(body, str(now), sig_v2, "secret-abc", now=now))
+        self.assertTrue(verify_signature_v2(body, str(now), "sha256=" + sig_v2, "secret-abc", now=now))
+        self.assertFalse(verify_signature_v2(body, str(now - 301), sig_v2, "secret-abc", now=now))
+        self.assertFalse(verify_signature_v2(body, str(now), "deadbeef", "secret-abc", now=now))
+        event = parse_webhook(body, sig_v1, "secret-abc", timestamp_header=str(now), signature_v2_header=sig_v2, now=now)
+        self.assertEqual(event["event_id"], "evt_1")
+        self.assertEqual(event["timestamp"], now)
+        with self.assertRaises(DetekPayError):
+            parse_webhook(body, sig_v1, "secret-abc", timestamp_header=str(now), signature_v2_header="deadbeef", now=now)
+        self.assertEqual(parse_webhook(body, sig_v1, "secret-abc")["type"], "payment.confirmed")
+        expired_body = json.dumps({"event": "payment.expired", "event_id": "evt_2", "timestamp": now, "invoice_id": "inv_2", "amount": 10000})
+        expired_sig = hmac.new(b"secret-abc", f"{now}.{expired_body}".encode("utf-8"), hashlib.sha256).hexdigest()
+        expired = parse_webhook(expired_body, None, "secret-abc", timestamp_header=str(now), signature_v2_header=expired_sig, now=now)
+        self.assertEqual(expired["type"], "payment.expired")
+        self.assertEqual(expired["event_id"], "evt_2")
 
     def test_parse_test_event(self):
         event = parse_webhook(json.dumps({"is_test": True}), None, "secret-abc")

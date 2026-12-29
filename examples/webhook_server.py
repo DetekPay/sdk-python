@@ -6,6 +6,7 @@ from detekpay import DetekPay, DetekPayError, parse_webhook
 
 detekpay = DetekPay(os.environ["DETEKPAY_API_KEY"])
 orders = {}
+seen_event_ids = set()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -40,9 +41,19 @@ class Handler(BaseHTTPRequestHandler):
             if order is None:
                 return self.reply(404, {"ok": False, "error": "order not found"})
             try:
-                event = parse_webhook(raw, self.headers.get("X-DetekPay-Signature"), order["webhook_secret"])
+                event = parse_webhook(
+                    raw,
+                    self.headers.get("X-DetekPay-Signature"),
+                    order["webhook_secret"],
+                    timestamp_header=self.headers.get("X-DetekPay-Timestamp"),
+                    signature_v2_header=self.headers.get("X-DetekPay-Signature-V2"),
+                )
             except DetekPayError as error:
                 return self.reply(error.status or 400, {"ok": False, "error": str(error)})
+            if event.get("event_id") and event["event_id"] in seen_event_ids:
+                return self.reply(200, {"ok": True})
+            if event.get("event_id"):
+                seen_event_ids.add(event["event_id"])
             if event["type"] == "payment.confirmed":
                 if event["amount"] != order["amount"]:
                     return self.reply(409, {"ok": False, "error": "amount mismatch"})
